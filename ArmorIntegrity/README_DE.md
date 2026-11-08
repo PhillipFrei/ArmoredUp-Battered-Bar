@@ -1,4 +1,4 @@
-# Armor Integrity 1.1 – RimWorld 1.6
+# Armor Integrity 1.2 – RimWorld 1.6
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -42,11 +42,17 @@ Der Restschaden bekommt zusätzlich einen einstellbaren Dämpfungsfaktor:
 
 `RestDamage = Damage × (1 - EffectiveBlock) × PassthroughDamageFactor`
 
-Standard:
+Standard für Fernkampf und Explosionen:
 
 `PassthroughDamageFactor = 0.75`
 
 Der Regler reicht von 0.25 bis 1.00. Er wird nach jeder tatsächlich verarbeiteten Rüstungsschicht erneut angewendet. AP bekommt keinen zusätzlichen Koeffizienten.
+
+**Nahkampf verwendet unabhängig von diesem Regler fest:**
+
+`MeleePassthroughDamageFactor = 0.25`
+
+Die Nahkampferkennung erfolgt über den tatsächlich laufenden `Verb_MeleeAttackDamage`-Kontext. DamageDef-Namen werden dafür nicht erraten. AP wird im Nahkampf weiterhin normal nach dem Blockanteil weitergegeben; nur der Restschaden bekommt zusätzlich den Faktor 0.25.
 
 ## 5. Haltbarkeitsgrenze bei großen Treffern
 

@@ -13,7 +13,7 @@ namespace ArmorIntegrity
         {
             Harmony harmony = new Harmony("phillipfrei.armorintegrity");
             harmony.PatchAll();
-            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.1.");
+            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.2.");
         }
     }
 
@@ -58,7 +58,9 @@ namespace ArmorIntegrity
             StatDef armorStat = ArmorIntegrityUtility.ResolveArmorStat(damageDef);
             float damage = amount;
             float ap = ArmorIntegrityUtility.ResolveArmorPenetration(amount, armorPenetration);
-            float passthroughDamageFactor = ArmorIntegrityUtility.GetPassthroughDamageFactor();
+            float passthroughDamageFactor = MeleeDamageContext.Active
+                ? 0.25f
+                : ArmorIntegrityUtility.GetPassthroughDamageFactor();
 
             if (pawn.apparel != null && part != null)
             {
