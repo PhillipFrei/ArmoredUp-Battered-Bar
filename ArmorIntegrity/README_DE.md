@@ -1,4 +1,4 @@
-# Armor Integrity 1.2 – RimWorld 1.6
+# Armor Integrity 1.3 – RimWorld 1.6
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -112,6 +112,8 @@ Für dieses Körperteil wird jedes Mal dieselbe äußere-zu-innere Reihenfolge w
 
 Beschädigte innere Kleidung wird also nicht mehr angezeigt, solange darüber eine intakte Rüstungsschicht liegt.
 
+Der Balken ist bewusst zurückhaltend gestaltet: etwas schmaler, dünner, mit transparentem dunklem Hintergrund und gedämpften halbtransparenten Zustandsfarben, damit er sich besser in die RimWorld-Kartenansicht einfügt.
+
 ## 9. AP-Fallback
 
 Wenn die eingehende AP null oder unbrauchbar ist:
@@ -143,4 +145,4 @@ Bewusst nicht übernommen wurden:
 4. Harmony und Armor Integrity aktivieren.
 5. RimWorld vollständig neu starten, weil die DLL nicht zur Laufzeit neu geladen wird.
 
-Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log.
+Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=Melee|Standard` und der tatsächlich verwendete `pass=`-Faktor, damit die 0.25-Nahkampfregel direkt überprüfbar ist.

@@ -326,15 +326,19 @@ namespace ArmorIntegrity
             float appliedWear,
             float damageOut,
             float apOut,
-            bool destroyed)
+            bool destroyed,
+            string hitKind,
+            float passthroughFactor)
         {
             if (ArmorIntegrityMod.Settings == null || !ArmorIntegrityMod.Settings.debugCombatLogging)
                 return;
 
             Log.Message(string.Format(
-                "[Armor Integrity] {0} | {1} | D {2:0.###}->{3:0.###} | AP {4:P1}->{5:P1} | Sharp AR {6:P1} | block {7:P1} × capacity {8:P1} | wear {9:0.###}%/{10:0.###}% | destroyed={11}",
+                "[Armor Integrity] {0} | {1} | mode={2} | pass={3:0.##} | D {4:0.###}->{5:0.###} | AP {6:P1}->{7:P1} | Sharp AR {8:P1} | block {9:P1} × capacity {10:P1} | wear {11:0.###}%/{12:0.###}% | destroyed={13}",
                 pawn != null ? pawn.LabelShortCap : "<null>",
                 layer,
+                hitKind,
+                passthroughFactor,
                 damageIn,
                 damageOut,
                 apIn,

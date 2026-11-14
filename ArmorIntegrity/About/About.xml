@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <name>Armor Integrity 1.2</name>
+  <name>Armor Integrity 1.3</name>
   <author>PhillipFrei</author>
   <packageId>phillipfrei.armorintegrity</packageId>
   <supportedVersions>
@@ -21,5 +21,5 @@
     <li>HIMPDahak.ArmoredUp</li>
     <li>wu0yin.ArmoredUp</li>
   </incompatibleWith>
-  <description>Armor Integrity 1.2 for RimWorld 1.6. Armor is processed from outer to inner using RimWorld/Armored Up layer order. Remaining damage and AP can continue through exhausted layers. Ranged/explosion damage uses the configurable transfer factor; standard melee uses a fixed 0.25 damage-transfer factor. Apparel loses real HP with fractional wear preserved; intrinsic armor uses regenerating Battered. The single armor bar follows the current outermost armor on the body part of the most recent armor-relevant hit.</description>
+  <description>Armor Integrity 1.3 for RimWorld 1.6. Armor is processed from outer to inner using RimWorld/Armored Up layer order. Remaining damage and AP can continue through exhausted layers. Ranged/explosion damage uses the configurable transfer factor; standard melee uses a fixed 0.25 damage-transfer factor. Apparel loses real HP with fractional wear preserved; intrinsic armor uses regenerating Battered. The single armor bar follows the current outermost armor on the body part of the most recent armor-relevant hit and uses a slimmer, more transparent world-UI style.</description>
 </ModMetaData>
