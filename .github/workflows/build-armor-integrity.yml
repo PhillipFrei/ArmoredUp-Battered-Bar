@@ -19,16 +19,21 @@ jobs:
       - name: Set up .NET SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
 
       - name: Restore packages
         run: dotnet restore ArmorIntegrity/Source/ArmorIntegrity/ArmorIntegrity.csproj
 
-      - name: Build DLL
-        run: dotnet build ArmorIntegrity/Source/ArmorIntegrity/ArmorIntegrity.csproj -c Release --no-restore
+      - name: Build RimWorld 1.6 DLL
+        run: dotnet build ArmorIntegrity/Source/ArmorIntegrity/ArmorIntegrity.csproj -c Release -f net472 --no-restore
 
-      - name: Verify DLL
-        run: test -f ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll
+      - name: Build RimWorld 1.7 DLL
+        run: dotnet build ArmorIntegrity/Source/ArmorIntegrity/ArmorIntegrity.csproj -c Release -f net10.0 --no-restore
+
+      - name: Verify DLLs
+        run: |
+          test -f ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll
+          test -f ArmorIntegrity/1.7/Assemblies/ArmorIntegrity.dll
 
       - name: Prepare ready-to-install mod
         run: |
@@ -37,15 +42,21 @@ jobs:
           mkdir -p artifact/ArmorIntegrity/1.6/Assemblies
           mkdir -p artifact/ArmorIntegrity/1.6/Defs/HediffDefs
           mkdir -p artifact/ArmorIntegrity/1.6/Patches
+          mkdir -p artifact/ArmorIntegrity/1.7/Assemblies
+          mkdir -p artifact/ArmorIntegrity/1.7/Defs/HediffDefs
+          mkdir -p artifact/ArmorIntegrity/1.7/Patches
           cp ArmorIntegrity/About/About.xml artifact/ArmorIntegrity/About/About.xml
           cp ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll artifact/ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll
           cp ArmorIntegrity/1.6/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml artifact/ArmorIntegrity/1.6/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml
           cp ArmorIntegrity/1.6/Patches/ArmorIntegrity_Stats.xml artifact/ArmorIntegrity/1.6/Patches/ArmorIntegrity_Stats.xml
+          cp ArmorIntegrity/1.7/Assemblies/ArmorIntegrity.dll artifact/ArmorIntegrity/1.7/Assemblies/ArmorIntegrity.dll
+          cp ArmorIntegrity/1.7/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml artifact/ArmorIntegrity/1.7/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml
+          cp ArmorIntegrity/1.7/Patches/ArmorIntegrity_Stats.xml artifact/ArmorIntegrity/1.7/Patches/ArmorIntegrity_Stats.xml
           cp ArmorIntegrity/README_DE.md artifact/ArmorIntegrity/README_DE.md
 
       - name: Upload ready-to-install mod
         uses: actions/upload-artifact@v4
         with:
-          name: ArmorIntegrity_RimWorld_1.6_v1.3
+          name: ArmorIntegrity_RimWorld_1.6_1.7_v1.3_TEST
           path: artifact
           if-no-files-found: error

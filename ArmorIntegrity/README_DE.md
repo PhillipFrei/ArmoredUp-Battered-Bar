@@ -1,4 +1,4 @@
-# Armor Integrity 1.3 – RimWorld 1.6
+# Armor Integrity 1.3 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -136,6 +136,17 @@ Bewusst nicht übernommen wurden:
 - globale Damage-/AP-Multiplikatoren
 - 10%-Mindestwirkung zerstörter Rüstung
 - Schutz, der Armor künstlich bei 1 HP hält
+
+## Kompatibilität 1.6 / 1.7
+
+Die Mod-Identität bleibt unverändert:
+
+- Modordner: `ArmorIntegrity`
+- Package-ID: `phillipfrei.armorintegrity`
+- vorhandener Versionsordner `1.6` bleibt erhalten
+- RimWorld 1.7 verwendet den zusätzlichen Versionsordner `1.7`
+
+Die 1.6-DLL wird weiterhin gegen RimWorld 1.6.4871 / .NET Framework 4.7.2 gebaut. Die 1.7-DLL wird separat gegen die aktuellen RimWorld-1.7-Referenzen / .NET 10 gebaut. Dadurch muss keine 1.6-DLL in 1.7 wiederverwendet werden.
 
 ## Installation
 
