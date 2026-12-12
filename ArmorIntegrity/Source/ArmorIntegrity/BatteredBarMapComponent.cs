@@ -6,9 +6,13 @@ namespace ArmorIntegrity
 {
     public sealed class BatteredBarMapComponent : MapComponent
     {
-        private const float BarWidth = 36f;
-        private const float BarHeight = 4f;
-        private const float VerticalOffset = 31f;
+        private const float BarWidthCells = 1.10f;
+        private const float MinBarWidth = 34f;
+        private const float MaxBarWidth = 64f;
+        private const float MinBarHeight = 3f;
+        private const float MaxBarHeight = 5.5f;
+        private const float MinVerticalOffset = 28f;
+        private const float MaxVerticalOffset = 46f;
 
         public BatteredBarMapComponent(Map map) : base(map)
         {
@@ -48,12 +52,26 @@ namespace ArmorIntegrity
         private static void DrawBar(Pawn pawn, float battered)
         {
             float remaining = Mathf.Clamp01(1f - battered);
-            Vector2 uiPos = pawn.DrawPos.MapToUIPosition();
+            Vector3 drawPos = pawn.DrawPos;
+            Vector2 uiPos = drawPos.MapToUIPosition();
+
+            // Measure one real map cell in current screen pixels. This follows the
+            // actual camera projection, including non-vanilla zoom levels such as
+            // Camera+, instead of relying on fixed zoom enum values.
+            Vector2 oneCellRight = (drawPos + new Vector3(1f, 0f, 0f)).MapToUIPosition();
+            float pixelsPerCell = Mathf.Abs(oneCellRight.x - uiPos.x);
+            if (pixelsPerCell < 1f || float.IsNaN(pixelsPerCell) || float.IsInfinity(pixelsPerCell))
+                pixelsPerCell = 36f / BarWidthCells;
+
+            float barWidth = Mathf.Clamp(pixelsPerCell * BarWidthCells, MinBarWidth, MaxBarWidth);
+            float barHeight = Mathf.Clamp(pixelsPerCell * 0.10f, MinBarHeight, MaxBarHeight);
+            float verticalOffset = Mathf.Clamp(pixelsPerCell * 0.72f, MinVerticalOffset, MaxVerticalOffset);
+
             Rect barRect = new Rect(
-                uiPos.x - BarWidth * 0.5f,
-                uiPos.y - VerticalOffset,
-                BarWidth,
-                BarHeight);
+                uiPos.x - barWidth * 0.5f,
+                uiPos.y - verticalOffset,
+                barWidth,
+                barHeight);
 
             Rect fillRect = barRect;
             fillRect.x += 0.75f;
