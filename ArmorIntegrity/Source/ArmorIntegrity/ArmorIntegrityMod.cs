@@ -3,7 +3,7 @@ using Verse;
 
 namespace ArmorIntegrity
 {
-    public sealed class ArmorIntegritySettings : ModSettings
+    public sealed partial class ArmorIntegritySettings : ModSettings
     {
         public float degradationFactor = 0.10f;
         public float fallbackApPerDamage = 0.015f;
@@ -20,6 +20,7 @@ namespace ArmorIntegrity
             Scribe_Values.Look(ref passthroughDamageFactor, "passthroughDamageFactor", 0.75f);
             Scribe_Values.Look(ref showBatteredBar, "showBatteredBar", true);
             Scribe_Values.Look(ref debugCombatLogging, "debugCombatLogging", false);
+            ExposeBuildingProtection();
             base.ExposeData();
         }
 
@@ -38,6 +39,10 @@ namespace ArmorIntegrity
     {
         public static ArmorIntegritySettings Settings = new ArmorIntegritySettings();
 
+        private bool buildingPage;
+        private Vector2 settingsScroll;
+        private float settingsContentHeight = 760f;
+
         public ArmorIntegrityMod(ModContentPack content) : base(content)
         {
             Settings = GetSettings<ArmorIntegritySettings>();
@@ -50,8 +55,37 @@ namespace ArmorIntegrity
 
         public override void DoSettingsWindowContents(Rect inRect)
         {
+            float halfWidth = (inRect.width - 8f) * 0.5f;
+            if (Widgets.ButtonText(new Rect(inRect.x, inRect.y, halfWidth, 32f), "Pawn-Rüstung"))
+            {
+                buildingPage = false;
+                settingsScroll = Vector2.zero;
+            }
+            if (Widgets.ButtonText(new Rect(inRect.x + halfWidth + 8f, inRect.y, halfWidth, 32f), "Gebäudeschutz"))
+            {
+                buildingPage = true;
+                settingsScroll = Vector2.zero;
+            }
+            Rect scrollRect = new Rect(inRect.x, inRect.y + 40f, inRect.width, Mathf.Max(0f, inRect.height - 40f));
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(1f, scrollRect.width - 20f),
+                Mathf.Max(scrollRect.height, settingsContentHeight));
+            Widgets.BeginScrollView(scrollRect, ref settingsScroll, viewRect);
             Listing_Standard listing = new Listing_Standard();
-            listing.Begin(inRect);
+            listing.Begin(viewRect);
+
+            if (buildingPage)
+                DrawBuildingSettings(listing);
+            else
+                DrawArmorSettings(listing);
+
+            settingsContentHeight = listing.CurHeight + 20f;
+            listing.End();
+            Widgets.EndScrollView();
+            base.DoSettingsWindowContents(inRect);
+        }
+
+        private static void DrawArmorSettings(Listing_Standard listing)
+        {
 
             listing.Label("Rüstungsverschleiß-Faktor: " + Settings.degradationFactor.ToString("0.000"));
             Settings.degradationFactor = listing.Slider(Settings.degradationFactor, 0f, 0.50f);
@@ -83,8 +117,43 @@ namespace ArmorIntegrity
             if (listing.ButtonText("Auf Standardwerte zurücksetzen"))
                 Settings.ResetToDefaults();
 
-            listing.End();
-            base.DoSettingsWindowContents(inRect);
+        }
+
+        private static void DrawBuildingSettings(Listing_Standard listing)
+        {
+            listing.CheckboxLabeled("Gebäudeschutz aktivieren", ref Settings.buildingProtectionEnabled);
+            if (BuildingProtectionUtility.ConflictingModActive)
+                listing.Label("Walls Are Solid ist aktiv. Der Armor-Integrity-Gebäudeschutz bleibt deshalb unwirksam.");
+            listing.Label("0% = unveränderter Schaden; 100% = kein direkter Trefferschaden. Die Reduktion wirkt zusätzlich zu bestehenden Multiplikatoren.");
+            listing.GapLine();
+
+            listing.Label("Andere Gebäude");
+            DrawReduction(listing, "Scharfer Nahkampf", ref Settings.buildingSharpReduction);
+            DrawReduction(listing, "Stumpfer Schaden", ref Settings.buildingBluntReduction);
+            DrawReduction(listing, "Fernkampf", ref Settings.buildingRangedReduction);
+            DrawReduction(listing, "Explosionen", ref Settings.buildingExplosionReduction);
+
+            listing.GapLine();
+            listing.Label("Massive Wände und natürliche Felsen");
+            DrawReduction(listing, "Scharfer Nahkampf", ref Settings.wallSharpReduction);
+            DrawReduction(listing, "Stumpfer Schaden", ref Settings.wallBluntReduction);
+            DrawReduction(listing, "Fernkampf", ref Settings.wallRangedReduction);
+            DrawReduction(listing, "Explosionen", ref Settings.wallExplosionReduction);
+
+            listing.GapLine();
+            listing.CheckboxLabeled("Natürliche Felsen immun gegen Fernangriffe", ref Settings.naturalRockRangedImmune,
+                "Gilt auch für Erzadern. Explosions- und Bergbauschaden werden durch diese Option nicht verhindert.");
+            listing.CheckboxLabeled("Geschütze, Insektennester und Mechcluster ausnehmen", ref Settings.excludeSpecialBuildings);
+            listing.Label("Regler und Optionen wirken nur bei aktiviertem Gebäudeschutz. Bergbau und nicht klassifizierte Spezialschäden bleiben unverändert.");
+            listing.Gap();
+            if (listing.ButtonText("Gebäudeschutz auf Standardwerte zurücksetzen"))
+                Settings.ResetBuildingProtection();
+        }
+
+        private static void DrawReduction(Listing_Standard listing, string label, ref float value)
+        {
+            listing.Label(label + ": " + (value * 100f).ToString("0") + "% weniger Schaden");
+            value = listing.Slider(value, 0f, 1f);
         }
     }
 }

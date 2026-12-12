@@ -13,7 +13,7 @@ namespace ArmorIntegrity
         {
             Harmony harmony = new Harmony("phillipfrei.armorintegrity");
             harmony.PatchAll(typeof(ArmorIntegrityStartup).Assembly);
-            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.3.");
+            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.4.");
         }
     }
 

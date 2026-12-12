@@ -1,4 +1,4 @@
-# Armor Integrity 1.3 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.4 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -157,3 +157,25 @@ Die 1.6-DLL wird weiterhin gegen RimWorld 1.6.4871 / .NET Framework 4.7.2 gebaut
 5. RimWorld vollständig neu starten, weil die DLL nicht zur Laufzeit neu geladen wird.
 
 Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=Melee|Standard` und der tatsächlich verwendete `pass=`-Faktor, damit die 0.25-Nahkampfregel direkt überprüfbar ist.
+
+
+## 1.4: Optionaler Gebäudeschutz
+
+Standardmäßig deaktiviert. Unter Optionen → Mod-Einstellungen → Armor Integrity → Gebäudeschutz aktivieren.
+Die acht Regler geben die zusätzliche Schadensreduktion an (0–100%). Standardwerte:
+
+| Schadensart | Andere Gebäude | Wände/Fels |
+|---|---:|---:|
+| Scharfer Nahkampf | 60% | 90% |
+| Stumpf | 50% | 70% |
+| Fernkampf | 80% | 80% |
+| Explosion | 20% | 0% |
+
+Wände werden über ThingDef.IsWall erkannt; natürliche und erzführende Felsen zählen ebenfalls zur Wandgruppe.
+Optionale Felsimmunität verhindert direkte Fernkampftreffer vollständig, nicht Explosionen oder Bergbau.
+Geschütze, Hive und als Mechcluster-Bedrohung/-Gebäude definierte Objekte sind standardmäßig ausgenommen.
+Bergbau, Einsturzschäden und BluntCrushing bleiben unverändert; vorhandene Spiel-/Mod-Multiplikatoren bleiben bestehen.
+Explosive Treffer haben Vorrang vor Fernkampf; Nahkampfkontext verhindert die Fehleinstufung von Gewehrkolbenschlägen.
+Wenn Victor.WallsAreSolid aktiv ist, wird der Gebäudeschutz automatisch ausgesetzt; Pawn-Rüstung bleibt aktiv.
+Keine XML-Extensions-Abhängigkeit, keine globalen Def-Änderungen. Modded DamageWorker, die Thing.TakeDamage umgehen, werden nicht erfasst.
+1.4 ist zunächst ein Testbuild; KI-Belagerungsverhalten und Sonderwaffen anderer Mods benötigen Spieltests.
