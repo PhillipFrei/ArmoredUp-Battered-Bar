@@ -1,4 +1,4 @@
-# Armor Integrity 1.6 AP03 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.6 AP04 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -245,3 +245,11 @@ Die beiden SoundDefs aus AP02 (Grundwerte 20 und 25) werden über die RimWorld-S
 0% abgefangen = stumm; 20% = 25% Lautstärke; 40% = 50%; 60% = 75%; 80–100% = volle Grundlautstärke. Kein eigener Ton bei Feuer, Explosionen, AcidBurn, Vaporize, Bergbau, Einsturz oder nicht als Nah-/Fernkampf erkanntem Schaden. Kein Ton für unveränderten Schaden. Der Ton wird am Ort des Treffers abgespielt, auch wenn der Pawn durch den Treffer stirbt. Der Nahkampfkontext und Tool-Angaben haben Vorrang. Fernkampf wird über den DamageDef-/Waffenkontext erkannt. Nicht standardmäßig über Thing.TakeDamage/ArmorUtility abgewickelte Angriffe anderer Mods sind nicht garantiert erfasst.
 
 AP03 spielt maximal einen eigenen Ton pro normalem DamageInfo-Ereignis, noch nicht garantiert pro mehrteiliger Attacke. Vanilla-Sounddefs, Treffergeräusche und deren Auslösung wurden nicht verändert; mögliche Doppelgeräusche mit Vanilla oder Mods werden in AP04 geprüft. Die beiden individuellen 0–100%-Regler folgen in AP05. Die Kampfberechnung wird nicht geändert; im Debug-Kampflog steht zusätzlich der pro Ereignis verwendete Abspielwert. Das Spielverhalten und die Lautstärke müssen noch praktisch getestet werden.
+
+## 15. Version 1.6 AP04 – doppelte Rüstungstreffergeräusche vermeiden
+
+AP04 erweitert den AP03-Schadenskontext um einen Angriffskontext für `Verb_MeleeAttack.TryCastShot` und `Bullet.Impact(Thing, bool)`. Mehrere normale DamageInfo-Ereignisse (z. B. ExtraDamages eines Projektils) desselben Angriffs auf denselben Pawn werden zusammengefasst. Die Lautstärke bleibt nach Gesamtschadensanteil gewichtet. Andere Angriffe behalten den AP03-Fallback von maximal einem eigenen Ton pro DamageInfo. Verschiedene einzelne Projektile eines Feuerstoßes bleiben verschiedene Treffer.
+
+Die lokal geprüfte RimWorld-1.7-DLL ruft Abprall-Effektierer in `DamageWorker_AddInjury.ApplyToPawn` auf, `SubEffecter_SoundTriggered.SubTrigger` spielt ihren Ton ab, und der Nahkampf-Hit-Ton folgt nach `ApplyMeleeDamageToTarget`. AP04 puffert deshalb gezielt die Vanilla-Sounds Deflect_Metal, Deflect_General, MeleeHit_Metal_Sharp, MeleeHit_Metal_Blunt und BulletImpact_Metal nur im passenden, geschützten Pawn-Trefferkontext mit übereinstimmender Karte und Trefferposition. Sie entfallen nur, wenn der eigene Ton erfolgreich angefordert wurde. Bei fehlendem Clip, Abbruch oder Ausnahme wird der Originalton wiedergegeben. Der von SoundHitPawn ausgewählte Nahkampf-Hit-Ton wird bei vollständiger Blockade ebenfalls ersetzt; bei einem teilweise durchdrungenen Treffer bleibt er erhalten. Funken, Trefferanimationen, andere Waffen-, Schuss-, Wund- und Schildsounds bleiben grundsätzlich unverändert. Kein globaler Mute und keine globalen Def-Änderungen. In den Debug-Zeilen steht zusätzlich replacedVanilla.
+
+Die drei Angriffspatches sind optional und werden bei fehlender passender Spielmethode nicht installiert; modded Angriffe außerhalb der Standard-Methoden verwenden weiterhin den DamageInfo-Fallback. Genaue Laufzeit-/Hörtests und Abgleich mit Sonderangriffen anderer Mods stehen aus. Das bestehende Rüstungssystem und die Grundlautstärken 20/25 bleiben unverändert. Individuelle Lautstärkeregler folgen in AP05.
