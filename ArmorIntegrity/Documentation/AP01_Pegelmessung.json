@@ -1,0 +1,32 @@
+[
+  {
+    "source": "floraphonic-swing-whoosh-metal-hit-7-234624.mp3",
+    "output": "MeleeBlocked.ogg",
+    "input_mono": {
+      "peak_dbfs": 0.000265,
+      "rms_dbfs": -23.495437
+    },
+    "gain_db": -3.283,
+    "output_mono": {
+      "peak_dbfs": -2.542121,
+      "rms_dbfs": -26.888141
+    },
+    "duration_s": 1.295986,
+    "size": 14525
+  },
+  {
+    "source": "Rebound shot.mp3",
+    "output": "RangedBlocked.ogg",
+    "input_mono": {
+      "peak_dbfs": -0.283165,
+      "rms_dbfs": -24.981096
+    },
+    "gain_db": -2.217,
+    "output_mono": {
+      "peak_dbfs": -3.130345,
+      "rms_dbfs": -27.313506
+    },
+    "duration_s": 0.940408,
+    "size": 7793
+  }
+]
