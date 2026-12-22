@@ -1,4 +1,4 @@
-# Armor Integrity 1.4 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.5 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -30,9 +30,11 @@ Die aktuelle AR wird vor diesem Treffer gelesen.
 
 ## 4. Block und Weitergabe
 
-Nominaler Blockanteil:
+Nominaler Blockanteil für nicht explosive Treffer:
 
 `NominalBlock = min(1, currentAR / AP)`
+
+Explosive Treffer verwenden ab 1.5 die gesonderte Formel in Abschnitt 11.
 
 Nach dem Block wird AP wie bisher weitergegeben:
 
@@ -133,7 +135,7 @@ Bewusst nicht übernommen wurden:
 - Armored-Up Layer-Bonus
 - Primitive-vs-Guns-Malus
 - Hard-Armor-Blunt-Bonus
-- globale Damage-/AP-Multiplikatoren
+- globale Damage-/AP-Multiplikatoren (der separate Explosions-AP-Regler ist kein globaler Multiplikator)
 - 10%-Mindestwirkung zerstörter Rüstung
 - Schutz, der Armor künstlich bei 1 HP hält
 
@@ -156,7 +158,7 @@ Die 1.6-DLL wird weiterhin gegen RimWorld 1.6.4871 / .NET Framework 4.7.2 gebaut
 4. Harmony und Armor Integrity aktivieren.
 5. RimWorld vollständig neu starten, weil die DLL nicht zur Laufzeit neu geladen wird.
 
-Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=Melee|Standard` und der tatsächlich verwendete `pass=`-Faktor, damit die 0.25-Nahkampfregel direkt überprüfbar ist.
+Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=Melee|Standard|Fire(...)|Explosion(...)` und der tatsächlich verwendete `pass=`-Faktor, damit die 0.25-Nahkampfregel direkt überprüfbar ist.
 
 
 ## 1.4: Optionaler Gebäudeschutz
@@ -179,3 +181,28 @@ Explosive Treffer haben Vorrang vor Fernkampf; Nahkampfkontext verhindert die Fe
 Wenn Victor.WallsAreSolid aktiv ist, wird der Gebäudeschutz automatisch ausgesetzt; Pawn-Rüstung bleibt aktiv.
 Keine XML-Extensions-Abhängigkeit, keine globalen Def-Änderungen. Modded DamageWorker, die Thing.TakeDamage umgehen, werden nicht erfasst.
 1.4 ist zunächst ein Testbuild; KI-Belagerungsverhalten und Sonderwaffen anderer Mods benötigen Spieltests.
+
+## 11. Version 1.5 – Feuer und Explosionen
+
+Unter Optionen → Mod-Einstellungen → Armor Integrity → Pawn-Rüstung:
+
+| Regler | Bereich | Standard |
+|---|---:|---:|
+| Rüstungsverschleiß durch Feuer | 0–10× | 1× |
+| Explosionsdurchdringung | 0,5–25× | 5× |
+
+Beide Regler sind in 0,1×-Schritten einstellbar. Alte Einstellungen werden beibehalten; fehlende neue Werte verwenden die Standardwerte. Der Reset der Pawn-Rüstung setzt beide zurück.
+
+**Feuer:** Flame, Burn und nicht explosive DamageDefs mit einem DamageWorker_Flame (oder davon erbender Klasse) multiplizieren ausschließlich den angeforderten Armor-Integrity-Verschleiß. 0× verhindert diesen Verschleiß (nicht unabhängig davon verursachte Vanilla-/Mod-Schäden an Gegenständen); die bestehende Blockformel und AP bleiben gleich. Die Kapazitätsgrenze kann indirekt den weitergegebenen Schaden beeinflussen. Laser/Beam, AcidBurn und andere Heat- oder Sharp-DamageDefs werden nicht allein wegen ihrer Rüstungskategorie als Feuer behandelt.
+
+**Explosionen:** Als isExplosive definierte DamageDefs (z. B. Bomb, BombSuper, Thump) haben Vorrang. Einmal pro Rüstungsberechnung, nach Auflösen einer eventuellen Fallback-AP, gilt:
+
+`AP_eff = AP × Explosionsmultiplikator`
+
+`NominalBlock = aktuelle Sharp-AR / (aktuelle Sharp-AR + AP_eff)`
+
+Die erhöhte AP fließt auch in den Verschleiß ein. Die vorhandene Kapazitätsgrenze, Rest-AP und Restschadensdämpfung gelten pro Schicht; der Multiplikator wird auf inneren Schichten nicht erneut angewendet. Explosive Treffer verwenden den einstellbaren Standard-Passthrough-Faktor auch dann, wenn sie im Nahkampf ausgelöst werden. Ein als Flame (nicht isExplosive) definierter Feuereffekt bleibt Feuer, selbst wenn er durch eine Flächenwirkung ausgelöst wird. Unklassifizierte Spezial- und Rüstungs-Bypass-Schäden folgen weiterhin dem bisherigen Verhalten.
+
+Beispiel für 50 Schaden, 10% AP, 200% Sharp-AR, volle Kapazität und genau eine Schicht, Passthrough 75%: bei 0,5× ca. 0,91, bei 5× 7,5 und bei 25× ca. 20,83 Restschaden vor weiteren Spielmodifikatoren. 1× bedeutet unveränderte AP, aber weiterhin die neue Blockformel.
+
+Diese Regeln betreffen nur Pawn-Rüstung. Der optionale Gebäudeschutz und Battered-Balken bleiben unverändert. Die Debug-Ausgabe nennt bei Feuer den Verschleißfaktor und bei Explosionen den AP-Faktor.

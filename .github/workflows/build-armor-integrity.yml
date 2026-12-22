@@ -21,6 +21,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Test damage tuning formulas
+        run: dotnet run --project ArmorIntegrity/Tests/DamageTuningMathTests/DamageTuningMathTests.csproj -c Release
+
       - name: Restore packages
         run: dotnet restore ArmorIntegrity/Source/ArmorIntegrity/ArmorIntegrity.csproj
 
@@ -57,6 +60,6 @@ jobs:
       - name: Upload ready-to-install mod
         uses: actions/upload-artifact@v4
         with:
-          name: ArmorIntegrity_RimWorld_1.6_1.7_v1.4_TEST
+          name: ArmorIntegrity_RimWorld_1.6_1.7_v1.5_TEST
           path: artifact
           if-no-files-found: error

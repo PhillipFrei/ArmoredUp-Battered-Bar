@@ -13,7 +13,7 @@ namespace ArmorIntegrity
         {
             Harmony harmony = new Harmony("phillipfrei.armorintegrity");
             harmony.PatchAll(typeof(ArmorIntegrityStartup).Assembly);
-            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.4.");
+            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.5.");
         }
     }
 
@@ -58,11 +58,27 @@ namespace ArmorIntegrity
             StatDef armorStat = ArmorIntegrityUtility.ResolveArmorStat(damageDef);
             float damage = amount;
             float ap = ArmorIntegrityUtility.ResolveArmorPenetration(amount, armorPenetration);
-            bool isMelee = MeleeDamageContext.Active;
+            ArmorHitKind damageKind = DamageTuningMath.Classify(
+                damageDef.isExplosive,
+                damageDef.defName,
+                damageDef.workerClass != null && typeof(DamageWorker_Flame).IsAssignableFrom(damageDef.workerClass));
+            ArmorIntegritySettings settings = ArmorIntegrityMod.Settings;
+            float explosionMultiplier = settings != null
+                ? DamageTuningMath.NormalizeExplosionAp(settings.explosionApMultiplier)
+                : DamageTuningMath.DefaultExplosionAp;
+            float fireMultiplier = settings != null
+                ? DamageTuningMath.NormalizeFireWear(settings.fireWearMultiplier)
+                : DamageTuningMath.DefaultFireWear;
+
+            // Multiply AP just once; subsequent layers receive only the remaining AP.
+            ap = DamageTuningMath.ScalePenetration(ap, damageKind, explosionMultiplier);
+            bool isMelee = MeleeDamageContext.Active && damageKind != ArmorHitKind.Explosion;
             float passthroughDamageFactor = isMelee
                 ? 0.25f
                 : ArmorIntegrityUtility.GetPassthroughDamageFactor();
-            string hitKind = isMelee ? "Melee" : "Standard";
+            string hitKind = damageKind == ArmorHitKind.Explosion ? "Explosion(AP×" + explosionMultiplier.ToString("0.0") + ")"
+                : damageKind == ArmorHitKind.Fire ? "Fire(wear×" + fireMultiplier.ToString("0.0") + ")"
+                : isMelee ? "Melee" : "Standard";
 
             if (pawn.apparel != null && part != null)
             {
@@ -86,8 +102,11 @@ namespace ArmorIntegrity
 
                     float damageIn = damage;
                     float apIn = ap;
-                    float nominalBlock = ArmorIntegrityUtility.CalculateNominalBlock(currentArmor, ap);
-                    float requestedWear = ArmorIntegrityUtility.CalculateWearPercentage(damage, ap, currentArmor);
+                    float nominalBlock = damageKind == ArmorHitKind.Explosion
+                        ? DamageTuningMath.CalculateExplosionBlock(currentArmor, ap)
+                        : ArmorIntegrityUtility.CalculateNominalBlock(currentArmor, ap);
+                    float requestedWear = DamageTuningMath.ScaleWear(
+                        ArmorIntegrityUtility.CalculateWearPercentage(damage, ap, currentArmor), damageKind, fireMultiplier);
                     float availableWear = ArmorIntegrityUtility.GetApparelConditionFactor(apparel) * 100f;
                     float capacityFraction = ArmorIntegrityUtility.CalculateCapacityFraction(availableWear, requestedWear);
                     float effectiveBlock = Mathf.Clamp01(nominalBlock * capacityFraction);
@@ -144,8 +163,11 @@ namespace ArmorIntegrity
                 {
                     float damageIn = damage;
                     float apIn = ap;
-                    float nominalBlock = ArmorIntegrityUtility.CalculateNominalBlock(currentArmor, ap);
-                    float requestedWear = ArmorIntegrityUtility.CalculateWearPercentage(damage, ap, currentArmor);
+                    float nominalBlock = damageKind == ArmorHitKind.Explosion
+                        ? DamageTuningMath.CalculateExplosionBlock(currentArmor, ap)
+                        : ArmorIntegrityUtility.CalculateNominalBlock(currentArmor, ap);
+                    float requestedWear = DamageTuningMath.ScaleWear(
+                        ArmorIntegrityUtility.CalculateWearPercentage(damage, ap, currentArmor), damageKind, fireMultiplier);
                     float availableWear = ArmorIntegrityUtility.GetIntrinsicConditionFactor(pawn) * 100f;
                     float capacityFraction = ArmorIntegrityUtility.CalculateCapacityFraction(availableWear, requestedWear);
                     float effectiveBlock = Mathf.Clamp01(nominalBlock * capacityFraction);

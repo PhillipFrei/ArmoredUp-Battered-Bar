@@ -9,6 +9,8 @@ namespace ArmorIntegrity
         public float fallbackApPerDamage = 0.015f;
         public float batteredRecoveryPerDay = 0.50f;
         public float passthroughDamageFactor = 0.75f;
+        public float fireWearMultiplier = DamageTuningMath.DefaultFireWear;
+        public float explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
         public bool showBatteredBar = true;
         public bool debugCombatLogging = false;
 
@@ -18,6 +20,10 @@ namespace ArmorIntegrity
             Scribe_Values.Look(ref fallbackApPerDamage, "fallbackApPerDamage", 0.015f);
             Scribe_Values.Look(ref batteredRecoveryPerDay, "batteredRecoveryPerDay", 0.50f);
             Scribe_Values.Look(ref passthroughDamageFactor, "passthroughDamageFactor", 0.75f);
+            Scribe_Values.Look(ref fireWearMultiplier, "fireWearMultiplier", DamageTuningMath.DefaultFireWear);
+            Scribe_Values.Look(ref explosionApMultiplier, "explosionApMultiplier", DamageTuningMath.DefaultExplosionAp);
+            fireWearMultiplier = DamageTuningMath.NormalizeFireWear(fireWearMultiplier);
+            explosionApMultiplier = DamageTuningMath.NormalizeExplosionAp(explosionApMultiplier);
             Scribe_Values.Look(ref showBatteredBar, "showBatteredBar", true);
             Scribe_Values.Look(ref debugCombatLogging, "debugCombatLogging", false);
             ExposeBuildingProtection();
@@ -30,6 +36,8 @@ namespace ArmorIntegrity
             fallbackApPerDamage = 0.015f;
             batteredRecoveryPerDay = 0.50f;
             passthroughDamageFactor = 0.75f;
+            fireWearMultiplier = DamageTuningMath.DefaultFireWear;
+            explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
             showBatteredBar = true;
             debugCombatLogging = false;
         }
@@ -100,6 +108,16 @@ namespace ArmorIntegrity
             listing.Label("Weitergeleiteter Schaden: " + (Settings.passthroughDamageFactor * 100f).ToString("0") + "%");
             Settings.passthroughDamageFactor = listing.Slider(Settings.passthroughDamageFactor, 0.25f, 1.00f);
             listing.Label("Zusätzliche Dämpfung des Restschadens nach jeder durchdrungenen Rüstungsschicht. AP wird davon nicht zusätzlich reduziert. Standard: 75%.");
+            listing.Gap();
+
+            listing.Label("Rüstungsverschleiß durch Feuer: " + Settings.fireWearMultiplier.ToString("0.0") + "×");
+            Settings.fireWearMultiplier = Mathf.Round(listing.Slider(Settings.fireWearMultiplier, 0f, 10f) * 10f) / 10f;
+            listing.Label("0× = kein Armor-Integrity-Verschleiß durch Feuer. Standard: 1×. Kein direkter Körperschaden-Multiplikator.");
+            listing.Gap();
+
+            listing.Label("Explosionsdurchdringung: " + Settings.explosionApMultiplier.ToString("0.0") + "×");
+            Settings.explosionApMultiplier = Mathf.Round(listing.Slider(Settings.explosionApMultiplier, 0.5f, 25f) * 10f) / 10f;
+            listing.Label("AP-Multiplikator für als explosiv definierte Treffer (auch Verschleiß). Eigene Blockformel. Standard: 5×.");
             listing.Gap();
 
             listing.Label("Battered-Regeneration pro Tag: " + (Settings.batteredRecoveryPerDay * 100f).ToString("0") + "%");
