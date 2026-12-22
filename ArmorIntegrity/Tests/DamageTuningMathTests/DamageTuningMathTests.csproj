@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Source/ArmorIntegrity/DamageTuningMath.cs" Link="DamageTuningMath.cs" />
+    <Compile Include="../../Source/ArmorIntegrity/ArmorSoundMath.cs" Link="ArmorSoundMath.cs" />
   </ItemGroup>
 </Project>

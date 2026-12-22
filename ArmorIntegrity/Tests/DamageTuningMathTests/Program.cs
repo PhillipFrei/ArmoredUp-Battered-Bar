@@ -110,6 +110,45 @@ internal static class Program
         }
         CheckMeleeChain(true, new[] { 13500f, 1004.6296f, 0f }, 0.9704622f);
         CheckMeleeChain(false, new[] { 47671.875f, 32493.615f, 0f }, 84.47542f);
+        // AP03: dynamic armor-impact volume and event aggregation.
+        float[] blocked = { 0f, 20f, 40f, 60f, 80f, 100f };
+        float[] soundVolumes = { 0f, 0.25f, 0.5f, 0.75f, 1f, 1f };
+        for (int i = 0; i < blocked.Length; i++)
+            Near(ArmorSoundMath.VolumeFactor(100, 100 - blocked[i]), soundVolumes[i], "sound volume " + blocked[i]);
+        Near(ArmorSoundMath.VolumeFactor(0, 0), 0f, "empty armor calculation is silent");
+        Near(ArmorSoundMath.VolumeFactor(100, 150), 0f, "damage amplification is silent");
+        Near(ArmorSoundMath.VolumeFactor(100, -1), 1f, "overblock clamps");
+        Near(ArmorSoundMath.VolumeFactor(double.NaN, 0), 0f, "invalid damage");
+        Near(ArmorSoundMath.VolumeFactor(100, double.PositiveInfinity), 0f, "invalid residual");
+        ArmorSoundAccumulator accumulator = new ArmorSoundAccumulator();
+        Near(accumulator.VolumeFactor, 0f, "empty event is silent");
+        accumulator.Add(80f, 0f);
+        accumulator.Add(20f, 20f);
+        Near(accumulator.BlockFraction, 0.8f, "mixed body parts weighted by incoming damage");
+        Near(accumulator.VolumeFactor, 1f, "mixed body parts combined volume");
+        ArmorSoundAccumulator partial = new ArmorSoundAccumulator();
+        partial.Add(100f, 10f);
+        partial.Add(100f, 90f);
+        partial.Add(float.NaN, 0f);
+        partial.Add(0f, 0f);
+        Near(partial.BlockFraction, 0.5f, "multiple armor calculations weighted");
+        Near(partial.VolumeFactor, 0.625f, "one combined volume");
+        if (ArmorSoundMath.Classify(ArmorHitKind.Standard, true, true, true) != ArmorImpactSoundKind.Melee)
+            throw new Exception("melee context must override weapon ranged flag");
+        checks++;
+        if (ArmorSoundMath.Classify(ArmorHitKind.Standard, true, false, true) != ArmorImpactSoundKind.Ranged)
+            throw new Exception("ranged classification");
+        checks++;
+        foreach (ArmorHitKind kind in new[] { ArmorHitKind.Fire, ArmorHitKind.Explosion })
+        {
+            if (ArmorSoundMath.Classify(kind, true, true, true) != ArmorImpactSoundKind.None)
+                throw new Exception("fire/explosion should be silent");
+            checks++;
+        }
+        if (ArmorSoundMath.Classify(ArmorHitKind.Standard, false, true, true) != ArmorImpactSoundKind.None ||
+            ArmorSoundMath.Classify(ArmorHitKind.Standard, true, false, false) != ArmorImpactSoundKind.None)
+            throw new Exception("non-health/not melee or ranged should be silent");
+        checks++;
         Console.WriteLine("Passed " + checks + " damage-tuning regression checks.");
     }
 }

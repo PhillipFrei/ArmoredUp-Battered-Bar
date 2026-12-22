@@ -13,7 +13,7 @@ namespace ArmorIntegrity
         {
             Harmony harmony = new Harmony("phillipfrei.armorintegrity");
             harmony.PatchAll(typeof(ArmorIntegrityStartup).Assembly);
-            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.6 AP02.");
+            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.6 AP03.");
         }
     }
 
@@ -48,6 +48,7 @@ namespace ArmorIntegrity
                 armorPenetration > float.MaxValue * 0.001f)
             {
                 __result = amount;
+                ArmorSoundHitContext.RecordArmorResult(pawn, damageDef, amount, amount);
                 return false;
             }
 
@@ -214,6 +215,8 @@ namespace ArmorIntegrity
 
             ArmorIntegrityUtility.EnsureDisplayBattered(pawn);
             __result = damage <= ArmorIntegrityUtility.Epsilon ? 0f : damage;
+            // Observe the completed armor calculation, never modify the damage for audio.
+            ArmorSoundHitContext.RecordArmorResult(pawn, damageDef, amount, __result);
             return false;
         }
     }

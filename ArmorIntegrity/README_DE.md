@@ -1,4 +1,4 @@
-# Armor Integrity 1.6 AP02 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.6 AP03 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -233,3 +233,15 @@ Die zwei vom Nutzer gelieferten OGG-Sounds werden jetzt mit eigenen SoundDefs in
 | AI_ArmorRangedBlocked | ArmorIntegrity/Impact/RangedBlocked | 25~25 |
 
 AP02 ist ein installierbarer Zwischenstand. Die neuen Sounds sind noch nicht an Treffer gekoppelt. In AP03 folgt der dynamische Abspielfaktor (voll ab 80% abgefangenem Schaden); deduplizierte Treffererkennung und die zwei Benutzerregler folgen in den nächsten Arbeitspaketen. Der bestehende Kampfcode ist bis auf die Versionsmeldung unverändert. Die Grundlautstärken werden später im Spiel abgeglichen. Die Messdaten zu den OGG-Dateien stehen in Documentation/AP01_Pegelmessung.json.
+
+## 14. Version 1.6 AP03 – dynamische Rüstungstreffergeräusche
+
+Die beiden SoundDefs aus AP02 (Grundwerte 20 und 25) werden über die RimWorld-Sound-API `SoundInfo.InMap` und `PlayOneShot` am getroffenen Pawn abgespielt. Ein Sound-Kontext beobachtet den Schaden einer normalen `Thing.TakeDamage`-Ausführung; auch bei mehreren Rüstungsberechnungen in diesem Ereignis wird nur ein eigener Clip abgespielt. Es werden ausschließlich die Eingangswerte und endgültigen Restwerte der Armor-Integrity-Berechnung gesammelt, über alle Rüstungsschichten, einschließlich intrinsischer Rüstung und der tatsächlichen Restschadensdämpfung, nicht der HP-Verschleiß.
+
+`Blocked = clamp01(1 − SummeRestschaden / SummeEingangsschaden)`
+
+`volumeFactor = min(1, Blocked / 0.8)`
+
+0% abgefangen = stumm; 20% = 25% Lautstärke; 40% = 50%; 60% = 75%; 80–100% = volle Grundlautstärke. Kein eigener Ton bei Feuer, Explosionen, AcidBurn, Vaporize, Bergbau, Einsturz oder nicht als Nah-/Fernkampf erkanntem Schaden. Kein Ton für unveränderten Schaden. Der Ton wird am Ort des Treffers abgespielt, auch wenn der Pawn durch den Treffer stirbt. Der Nahkampfkontext und Tool-Angaben haben Vorrang. Fernkampf wird über den DamageDef-/Waffenkontext erkannt. Nicht standardmäßig über Thing.TakeDamage/ArmorUtility abgewickelte Angriffe anderer Mods sind nicht garantiert erfasst.
+
+AP03 spielt maximal einen eigenen Ton pro normalem DamageInfo-Ereignis, noch nicht garantiert pro mehrteiliger Attacke. Vanilla-Sounddefs, Treffergeräusche und deren Auslösung wurden nicht verändert; mögliche Doppelgeräusche mit Vanilla oder Mods werden in AP04 geprüft. Die beiden individuellen 0–100%-Regler folgen in AP05. Die Kampfberechnung wird nicht geändert; im Debug-Kampflog steht zusätzlich der pro Ereignis verwendete Abspielwert. Das Spielverhalten und die Lautstärke müssen noch praktisch getestet werden.
