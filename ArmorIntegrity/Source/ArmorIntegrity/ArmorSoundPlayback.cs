@@ -44,9 +44,20 @@ namespace ArmorIntegrity
             return null;
         }
 
+        private static float GetFinalVolume(ArmorImpactSoundKind kind, ArmorSoundAccumulator result)
+        {
+            if (result == null)
+                return 0f;
+            ArmorIntegritySettings settings = ArmorIntegrityMod.Settings;
+            return ArmorSoundMath.FinalVolume(kind, result.VolumeFactor,
+                settings != null ? settings.meleeArmorSoundVolume : 1f,
+                settings != null ? settings.rangedArmorSoundVolume : 1f);
+        }
+
         internal static bool CanPlay(ArmorImpactSoundKind kind, Map map, ArmorSoundAccumulator result)
         {
-            return map != null && result != null && result.VolumeFactor > 0f && GetSound(kind) != null;
+            // At 0% leave vanilla audio untouched, rather than buffering it.
+            return map != null && GetFinalVolume(kind, result) > 0f && GetSound(kind) != null;
         }
 
         internal static bool MatchesTarget(SoundInfo info, Pawn target, Map map, IntVec3 position)
@@ -66,7 +77,8 @@ namespace ArmorIntegrity
         internal static bool TryPlay(ArmorImpactSoundKind kind, Map map, IntVec3 position,
             ArmorSoundAccumulator result, int pendingCount)
         {
-            if (!CanPlay(kind, map, result))
+            float volume = GetFinalVolume(kind, result);
+            if (map == null || volume <= 0f || GetSound(kind) == null)
                 return false;
 
             bypassDepth++;
@@ -74,13 +86,14 @@ namespace ArmorIntegrity
             {
                 SoundDef sound = GetSound(kind);
                 SoundInfo info = SoundInfo.InMap(new TargetInfo(position, map));
-                info.volumeFactor = result.VolumeFactor;
+                info.volumeFactor = volume;
                 sound.PlayOneShot(info);
 
                 ArmorIntegritySettings settings = ArmorIntegrityMod.Settings;
                 if (settings != null && settings.debugCombatLogging)
                     Log.Message("[Armor Integrity] armor sound | " + kind +
                         " | blocked=" + result.BlockFraction.ToString("P1") +
+                        " | autoVolume=" + result.VolumeFactor.ToString("0.###") +
                         " | volumeFactor=" + info.volumeFactor.ToString("0.###") +
                         " | replacedVanilla=" + pendingCount);
                 return true;
