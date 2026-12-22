@@ -18,6 +18,32 @@ internal static class Program
         checks++;
     }
 
+    private static void CheckMeleeChain(bool legacy, float[] expectedResiduals, float expectedLastWear)
+    {
+        float damage = 64000f;
+        float ap = 0.1f;
+        float[] armor = { 1f, 0.8f, 2.6f };
+        for (int i = 0; i < armor.Length; i++)
+        {
+            // Same standard wear/block and capacity equations used by ArmorUtilityPatch.
+            float wear = damage * ap / armor[i] * 0.1f;
+            float nominalBlock = Math.Min(1f, armor[i] / Math.Max(0.001f, ap));
+            float capacity = wear <= 0.0001f ? 1f : Math.Min(1f, 100f / wear);
+            float block = Math.Min(1f, nominalBlock * capacity);
+            float passthrough = DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, legacy, block);
+            damage = damage * (1f - block) * passthrough;
+            ap = ap * (1f - block);
+            // Accept small float rounding differences at the 64k damage scale.
+            if (float.IsNaN(damage) || Math.Abs(damage - expectedResiduals[i]) > 0.05f)
+                throw new Exception("melee chain residual " + legacy + " layer " + i + " = " + damage);
+            checks++;
+            if (i < armor.Length - 1)
+                Near(Math.Min(100f, wear), 100f, "destroyed outer layer");
+            else
+                Near(wear, expectedLastWear, "last layer wear " + legacy);
+        }
+    }
+
     private static void Main()
     {
         Equal(DamageTuningMath.Classify(true, "Bomb", false), ArmorHitKind.Explosion, "bomb");
@@ -70,6 +96,20 @@ internal static class Program
         Near(DamageTuningMath.CalculateExplosionBlock(0f, 0.5f), 0f, "no armor");
         Near(DamageTuningMath.CalculateExplosionBlock(2f, 0f), 1f, "zero AP");
         Near(DamageTuningMath.CalculateExplosionBlock(float.MaxValue, float.MaxValue), 0.5f, "overflow safe");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 0f), 1f, "weak layer no extra damping");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 0.1f), 0.925f, "10% effective block");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 0.25f), 0.8125f, "25% effective block");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 0.5f), 0.625f, "50% effective block");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 0.75f), 0.4375f, "75% effective block");
+        Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, false, 1f), 0.25f, "full block");
+        foreach (float block in new[] { 0f, 0.25f, 0.5f, 1f })
+        {
+            Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, true, true, block), 0.25f, "legacy constant");
+            Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.75f, false, true, block), 0.75f, "non-melee unchanged legacy");
+            Near(DamageTuningMath.CalculateLayerPassthroughFactor(0.9f, false, false, block), 0.9f, "non-melee unchanged adaptive");
+        }
+        CheckMeleeChain(true, new[] { 13500f, 1004.6296f, 0f }, 0.9704622f);
+        CheckMeleeChain(false, new[] { 47671.875f, 32493.615f, 0f }, 84.47542f);
         Console.WriteLine("Passed " + checks + " damage-tuning regression checks.");
     }
 }

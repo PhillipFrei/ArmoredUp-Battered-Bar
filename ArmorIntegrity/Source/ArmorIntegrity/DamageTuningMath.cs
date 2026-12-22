@@ -59,6 +59,23 @@ namespace ArmorIntegrity
             return (float)Math.Min((double)float.MaxValue, (double)wear * normalized);
         }
 
+        internal static float CalculateLayerPassthroughFactor(
+            float standardFactor, bool isMelee, bool useLegacyMeleeDamping, float effectiveBlock)
+        {
+            // Non-melee attacks retain their original configurable factor.
+            if (!isMelee)
+                return standardFactor;
+
+            // The original v1.5 formula remains available without reinstalling.
+            if (useLegacyMeleeDamping)
+                return 0.25f;
+
+            // Adaptive melee damping: 75% extra reduction only at full effective
+            // block; a layer that blocks nothing does not damp the residual damage.
+            float block = Math.Max(0f, Math.Min(1f, effectiveBlock));
+            return 1f - 0.75f * block;
+        }
+
         internal static float CalculateExplosionBlock(float armor, float ap)
         {
             if (armor <= 0f)

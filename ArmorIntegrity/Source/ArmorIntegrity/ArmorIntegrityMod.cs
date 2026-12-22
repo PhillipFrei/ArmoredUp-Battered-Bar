@@ -9,6 +9,7 @@ namespace ArmorIntegrity
         public float fallbackApPerDamage = 0.015f;
         public float batteredRecoveryPerDay = 0.50f;
         public float passthroughDamageFactor = 0.75f;
+        public bool useLegacyMeleeDamping = false;
         public float fireWearMultiplier = DamageTuningMath.DefaultFireWear;
         public float explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
         public bool showBatteredBar = true;
@@ -20,6 +21,7 @@ namespace ArmorIntegrity
             Scribe_Values.Look(ref fallbackApPerDamage, "fallbackApPerDamage", 0.015f);
             Scribe_Values.Look(ref batteredRecoveryPerDay, "batteredRecoveryPerDay", 0.50f);
             Scribe_Values.Look(ref passthroughDamageFactor, "passthroughDamageFactor", 0.75f);
+            Scribe_Values.Look(ref useLegacyMeleeDamping, "useLegacyMeleeDamping", false);
             Scribe_Values.Look(ref fireWearMultiplier, "fireWearMultiplier", DamageTuningMath.DefaultFireWear);
             Scribe_Values.Look(ref explosionApMultiplier, "explosionApMultiplier", DamageTuningMath.DefaultExplosionAp);
             fireWearMultiplier = DamageTuningMath.NormalizeFireWear(fireWearMultiplier);
@@ -36,6 +38,7 @@ namespace ArmorIntegrity
             fallbackApPerDamage = 0.015f;
             batteredRecoveryPerDay = 0.50f;
             passthroughDamageFactor = 0.75f;
+            useLegacyMeleeDamping = false;
             fireWearMultiplier = DamageTuningMath.DefaultFireWear;
             explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
             showBatteredBar = true;
@@ -107,7 +110,14 @@ namespace ArmorIntegrity
 
             listing.Label("Weitergeleiteter Schaden: " + (Settings.passthroughDamageFactor * 100f).ToString("0") + "%");
             Settings.passthroughDamageFactor = listing.Slider(Settings.passthroughDamageFactor, 0.25f, 1.00f);
-            listing.Label("Zusätzliche Dämpfung des Restschadens nach jeder durchdrungenen Rüstungsschicht. AP wird davon nicht zusätzlich reduziert. Standard: 75%.");
+            listing.Label("Restschaden-Faktor außerhalb des Nahkampfs nach jeder Rüstungsschicht. AP wird davon nicht zusätzlich reduziert. Standard: 75%.");
+            listing.Gap();
+
+            listing.CheckboxLabeled("Alte Nahkampf-Restschadensdämpfung verwenden", ref Settings.useLegacyMeleeDamping,
+                "Aktiv: alter fester 25%-Restschadensfaktor. Inaktiv: zusätzliche Dämpfung proportional zur tatsächlichen Blockleistung (Standard).");
+            listing.Label(Settings.useLegacyMeleeDamping
+                ? "Alte Berechnung aktiv: stets 75% zusätzliche Dämpfung je Rüstungsschicht."
+                : "Neue Berechnung aktiv: zusätzliche Dämpfung = 75% × tatsächlicher Blockanteil.");
             listing.Gap();
 
             listing.Label("Rüstungsverschleiß durch Feuer: " + Settings.fireWearMultiplier.ToString("0.0") + "×");

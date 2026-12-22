@@ -13,7 +13,7 @@ namespace ArmorIntegrity
         {
             Harmony harmony = new Harmony("phillipfrei.armorintegrity");
             harmony.PatchAll(typeof(ArmorIntegrityStartup).Assembly);
-            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.5.");
+            Log.Message("[Armor Integrity] Loaded Armor Integrity 1.5.1.");
         }
     }
 
@@ -73,12 +73,12 @@ namespace ArmorIntegrity
             // Multiply AP just once; subsequent layers receive only the remaining AP.
             ap = DamageTuningMath.ScalePenetration(ap, damageKind, explosionMultiplier);
             bool isMelee = MeleeDamageContext.Active && damageKind != ArmorHitKind.Explosion;
-            float passthroughDamageFactor = isMelee
-                ? 0.25f
-                : ArmorIntegrityUtility.GetPassthroughDamageFactor();
+            bool legacyMeleeDamping = settings != null && settings.useLegacyMeleeDamping;
+            float standardPassthroughDamageFactor = ArmorIntegrityUtility.GetPassthroughDamageFactor();
+            string meleeMode = legacyMeleeDamping ? "MeleeLegacy" : "MeleeAdaptive";
             string hitKind = damageKind == ArmorHitKind.Explosion ? "Explosion(AP×" + explosionMultiplier.ToString("0.0") + ")"
-                : damageKind == ArmorHitKind.Fire ? "Fire(wear×" + fireMultiplier.ToString("0.0") + ")"
-                : isMelee ? "Melee" : "Standard";
+                : damageKind == ArmorHitKind.Fire ? "Fire(wear×" + fireMultiplier.ToString("0.0") + ")" + (isMelee ? "/" + meleeMode : "")
+                : isMelee ? meleeMode : "Standard";
 
             if (pawn.apparel != null && part != null)
             {
@@ -123,7 +123,9 @@ namespace ArmorIntegrity
                         out destroyed);
 
                     float passFraction = 1f - effectiveBlock;
-                    damage = Mathf.Max(0f, damage * passFraction * passthroughDamageFactor);
+                    float layerPassthroughFactor = DamageTuningMath.CalculateLayerPassthroughFactor(
+                        standardPassthroughDamageFactor, isMelee, legacyMeleeDamping, effectiveBlock);
+                    damage = Mathf.Max(0f, damage * passFraction * layerPassthroughFactor);
                     ap = Mathf.Max(0f, ap * passFraction);
 
                     bool metal = ArmorIntegrityUtility.IsMetalArmor(apparel);
@@ -151,7 +153,7 @@ namespace ArmorIntegrity
                         ap,
                         destroyed,
                         hitKind,
-                        passthroughDamageFactor);
+                        layerPassthroughFactor);
                 }
             }
 
@@ -176,7 +178,9 @@ namespace ArmorIntegrity
                     ArmorIntegrityUtility.AddIntrinsicBattered(pawn, appliedWear);
 
                     float passFraction = 1f - effectiveBlock;
-                    damage = Mathf.Max(0f, damage * passFraction * passthroughDamageFactor);
+                    float layerPassthroughFactor = DamageTuningMath.CalculateLayerPassthroughFactor(
+                        standardPassthroughDamageFactor, isMelee, legacyMeleeDamping, effectiveBlock);
+                    damage = Mathf.Max(0f, damage * passFraction * layerPassthroughFactor);
                     ap = Mathf.Max(0f, ap * passFraction);
 
                     bool metal = pawn.RaceProps != null && pawn.RaceProps.IsMechanoid;
@@ -204,7 +208,7 @@ namespace ArmorIntegrity
                         ap,
                         false,
                         hitKind,
-                        passthroughDamageFactor);
+                        layerPassthroughFactor);
                 }
             }
 

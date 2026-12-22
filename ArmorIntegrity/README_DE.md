@@ -1,4 +1,4 @@
-# Armor Integrity 1.5 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.5.1 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -50,11 +50,11 @@ Standard für Fernkampf und Explosionen:
 
 Der Regler reicht von 0.25 bis 1.00. Er wird nach jeder tatsächlich verarbeiteten Rüstungsschicht erneut angewendet. AP bekommt keinen zusätzlichen Koeffizienten.
 
-**Nahkampf verwendet unabhängig von diesem Regler fest:**
+**Nahkampf verwendet ab 1.5.1 unabhängig von diesem Regler standardmäßig die adaptive Dämpfung:**
 
-`MeleePassthroughDamageFactor = 0.25`
+`MeleePassthroughDamageFactor = 1 - 0.75 × EffectiveBlock`
 
-Die Nahkampferkennung erfolgt über den tatsächlich laufenden `Verb_MeleeAttackDamage`-Kontext. DamageDef-Namen werden dafür nicht erraten. AP wird im Nahkampf weiterhin normal nach dem Blockanteil weitergegeben; nur der Restschaden bekommt zusätzlich den Faktor 0.25.
+Die optionale Einstellung „Alte Nahkampf-Restschadensdämpfung verwenden“ reaktiviert exakt den alten Faktor 0.25. Sie ist standardmäßig deaktiviert. Die Nahkampferkennung erfolgt über den tatsächlich laufenden `Verb_MeleeAttackDamage`-Kontext. DamageDef-Namen werden dafür nicht erraten. AP wird im Nahkampf weiterhin normal nach dem Blockanteil weitergegeben; siehe Abschnitt 12.
 
 ## 5. Haltbarkeitsgrenze bei großen Treffern
 
@@ -158,7 +158,7 @@ Die 1.6-DLL wird weiterhin gegen RimWorld 1.6.4871 / .NET Framework 4.7.2 gebaut
 4. Harmony und Armor Integrity aktivieren.
 5. RimWorld vollständig neu starten, weil die DLL nicht zur Laufzeit neu geladen wird.
 
-Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=Melee|Standard|Fire(...)|Explosion(...)` und der tatsächlich verwendete `pass=`-Faktor, damit die 0.25-Nahkampfregel direkt überprüfbar ist.
+Bei aktiviertem `Debug-Kampflogging` schreibt jede verarbeitete Schicht Damage, AP, Sharp-AR, Blockanteil, Kapazität, Verschleiß und Restwerte ins Player.log. Zusätzlich stehen dort jetzt `mode=MeleeAdaptive|MeleeLegacy|Standard|Fire(...)|Explosion(...)` und der je Schicht tatsächlich verwendete `pass=`-Faktor.
 
 
 ## 1.4: Optionaler Gebäudeschutz
@@ -206,3 +206,19 @@ Die erhöhte AP fließt auch in den Verschleiß ein. Die vorhandene Kapazitätsg
 Beispiel für 50 Schaden, 10% AP, 200% Sharp-AR, volle Kapazität und genau eine Schicht, Passthrough 75%: bei 0,5× ca. 0,91, bei 5× 7,5 und bei 25× ca. 20,83 Restschaden vor weiteren Spielmodifikatoren. 1× bedeutet unveränderte AP, aber weiterhin die neue Blockformel.
 
 Diese Regeln betreffen nur Pawn-Rüstung. Der optionale Gebäudeschutz und Battered-Balken bleiben unverändert. Die Debug-Ausgabe nennt bei Feuer den Verschleißfaktor und bei Explosionen den AP-Faktor.
+
+## 12. Version 1.5.1 – adaptive Nahkampf-Restschadensdämpfung
+
+Die bisherige Nahkampfformel reduzierte den Restschaden zusätzlich bei jeder beteiligten Rüstungsschicht um 75%, selbst wenn die Schicht durch den Treffer vollständig verbraucht wurde und nur wenig Schaden tatsächlich blockiert hatte.
+
+Ab 1.5.1 ist die zusätzliche Dämpfung standardmäßig proportional zum effektiven Blockanteil (einschließlich der Haltbarkeitsgrenze):
+
+`RestDamage = Damage × (1 - EffectiveBlock) × (1 - 0.75 × EffectiveBlock)`
+
+Der alte Algorithmus bleibt im Mod erhalten:
+
+`RestDamage_legacy = Damage × (1 - EffectiveBlock) × 0.25`
+
+Unter Optionen → Mod-Einstellungen → Armor Integrity → Pawn-Rüstung kann „Alte Nahkampf-Restschadensdämpfung verwenden“ jederzeit aktiviert werden. Die Auswahl wird gespeichert, bisherige Installationen verwenden standardmäßig die neue Formel, und der Pawn-Einstellungsreset schaltet die alte Variante wieder aus. Getragene und intrinsische Rüstung verwenden dieselbe Auswahl; AP, Verschleißformel, Fernkampf, Explosionen und Gebäudeschutz bleiben unverändert. Der Verschleiß innerer Schichten kann durch höheren weitergeleiteten Schaden steigen.
+
+Regressionstest: 64.000 Nahkampfschaden mit 10% AP, drei anfangs intakte Schichten (100%, 80%, 260% Sharp-AR) und Standard-Verschleißfaktor. Alte Formel: ca. 13.500 / 1.005 / 0 Restschaden; dritte Schicht verliert ca. 0,97 Prozentpunkte Integrität. Neue Formel: ca. 47.672 / 32.494 / 0; dritte Schicht verliert ca. 84,48 Prozentpunkte. Ein One-Shot wird nicht garantiert.
