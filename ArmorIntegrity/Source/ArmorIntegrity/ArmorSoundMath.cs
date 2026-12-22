@@ -36,6 +36,20 @@ namespace ArmorIntegrity
             return (float)Math.Max(0.0, Math.Min(1.0, 1.0 - outgoing / incoming));
         }
 
+        // Only named vanilla armor overlap is replaceable; flesh/weapon/shield
+        // sounds remain audible. A selected melee hit sound is replaceable only
+        // if the armor actually absorbed the entire attack.
+        internal static bool ShouldReplaceVanilla(string defName, bool selectedMeleeHit, float blocked)
+        {
+            if (!IsFinite(blocked) || blocked <= 0f)
+                return false;
+            if (defName == "Deflect_Metal" || defName == "Deflect_General" ||
+                defName == "MeleeHit_Metal_Sharp" || defName == "MeleeHit_Metal_Blunt" ||
+                defName == "BulletImpact_Metal")
+                return true;
+            return selectedMeleeHit && blocked >= 1f - 0.0001f;
+        }
+
         internal static float VolumeFactor(double incoming, double outgoing)
         {
             // At 80% absorption the clip is played at its calibrated base volume.
@@ -56,6 +70,14 @@ namespace ArmorIntegrity
                 return;
             incoming += before;
             outgoing += Math.Max(0f, Math.Min(before, after));
+        }
+
+        internal void MergeFrom(ArmorSoundAccumulator other)
+        {
+            if (other == null || ReferenceEquals(other, this))
+                return;
+            incoming += other.incoming;
+            outgoing += other.outgoing;
         }
 
         internal float BlockFraction

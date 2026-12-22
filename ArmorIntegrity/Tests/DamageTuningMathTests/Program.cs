@@ -149,6 +149,45 @@ internal static class Program
             ArmorSoundMath.Classify(ArmorHitKind.Standard, true, false, false) != ArmorImpactSoundKind.None)
             throw new Exception("non-health/not melee or ranged should be silent");
         checks++;
+        // AP04: group a primary hit and its additional damage into one clip.
+        ArmorSoundAccumulator strike = new ArmorSoundAccumulator();
+        ArmorSoundAccumulator primary = new ArmorSoundAccumulator();
+        primary.Add(80f, 0f);
+        ArmorSoundAccumulator extra = new ArmorSoundAccumulator();
+        extra.Add(20f, 20f);
+        strike.MergeFrom(primary);
+        strike.MergeFrom(extra);
+        Near(strike.BlockFraction, 0.8f, "whole attack block");
+        Near(strike.VolumeFactor, 1f, "one whole attack volume");
+        strike.MergeFrom(null);
+        strike.MergeFrom(strike);
+        Near(strike.BlockFraction, 0.8f, "invalid merges ignored");
+        foreach (string sound in new[] { "Deflect_Metal", "Deflect_General", "MeleeHit_Metal_Sharp",
+            "MeleeHit_Metal_Blunt", "BulletImpact_Metal" })
+        {
+            if (!ArmorSoundMath.ShouldReplaceVanilla(sound, false, 0.5f))
+                throw new Exception("native armor overlap not replaceable: " + sound);
+            checks++;
+            if (ArmorSoundMath.ShouldReplaceVanilla(sound, false, 0f))
+                throw new Exception("unprotected native impact must remain: " + sound);
+            checks++;
+        }
+        foreach (string sound in new[] { "BulletImpact_Flesh", "BulletImpact_Ground",
+            "Pawn_Melee_Miss", "Shot_AssaultRifle", "EnergyShield_AbsorbDamage", "AI_ArmorMeleeBlocked" })
+        {
+            if (ArmorSoundMath.ShouldReplaceVanilla(sound, false, 1f))
+                throw new Exception("unrelated sound must remain: " + sound);
+            checks++;
+        }
+        if (ArmorSoundMath.ShouldReplaceVanilla("ChosenMeleeHitPawn", true, 0.8f))
+            throw new Exception("partially penetrating melee retains native hit sound");
+        checks++;
+        if (!ArmorSoundMath.ShouldReplaceVanilla("ChosenMeleeHitPawn", true, 1f))
+            throw new Exception("fully blocked melee replaces selected native hit sound");
+        checks++;
+        if (ArmorSoundMath.ShouldReplaceVanilla("Deflect_Metal", false, float.NaN))
+            throw new Exception("invalid block must not suppress original audio");
+        checks++;
         Console.WriteLine("Passed " + checks + " damage-tuning regression checks.");
     }
 }

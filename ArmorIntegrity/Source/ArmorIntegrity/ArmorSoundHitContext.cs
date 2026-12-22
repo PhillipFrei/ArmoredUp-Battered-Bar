@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using RimWorld;
 using Verse;
@@ -11,13 +12,14 @@ namespace ArmorIntegrity
         [ThreadStatic]
         private static ArmorSoundHitContext current;
 
-        private static bool playbackWarningLogged;
         private readonly ArmorSoundHitContext parent;
         private readonly Pawn pawn;
         private readonly Map map;
         private readonly IntVec3 position;
         private readonly ArmorImpactSoundKind kind;
         private readonly ArmorSoundAccumulator result;
+        private readonly ArmorSoundAttackContext attack;
+        private List<DeferredImpactSound> deferred;
         private bool completed;
 
         private ArmorSoundHitContext(Pawn pawn, DamageInfo info)
@@ -29,7 +31,10 @@ namespace ArmorIntegrity
             position = pawn.Position;
             kind = Classify(info);
             if (kind != ArmorImpactSoundKind.None)
+            {
                 result = new ArmorSoundAccumulator();
+                attack = ArmorSoundAttackContext.Match(pawn, kind);
+            }
         }
 
         private static ArmorImpactSoundKind Classify(DamageInfo info)
@@ -84,6 +89,25 @@ namespace ArmorIntegrity
             frame.result.Add(before, after);
         }
 
+        internal static bool TryDeferVanilla(SoundDef sound, SoundInfo info)
+        {
+            ArmorSoundHitContext frame = current;
+            if (frame == null)
+                return ArmorSoundAttackContext.TryDeferVanilla(sound, info);
+
+            // Never fall back to an outer attack while processing an unrelated
+            // or ineligible nested pawn damage event.
+            if (frame.completed || !ArmorSoundPlayback.CanPlay(frame.kind, frame.map, frame.result) ||
+                !ArmorSoundPlayback.MatchesTarget(info, frame.pawn, frame.map, frame.position) ||
+                !ArmorSoundMath.ShouldReplaceVanilla(sound.defName, false, frame.result.BlockFraction))
+                return false;
+
+            if (frame.deferred == null)
+                frame.deferred = new List<DeferredImpactSound>();
+            frame.deferred.Add(new DeferredImpactSound(sound, info));
+            return true;
+        }
+
         internal static void End(ArmorSoundHitContext frame, bool play)
         {
             if (frame == null || frame.completed)
@@ -93,41 +117,20 @@ namespace ArmorIntegrity
             if (ReferenceEquals(current, frame))
                 current = frame.parent;
 
-            if (!play || frame.map == null || frame.result == null || frame.result.VolumeFactor <= 0f)
+            if (play && frame.attack != null && frame.attack.AddEvent(frame.result, frame.deferred))
                 return;
 
-            try
-            {
-                SoundDef sound = frame.kind == ArmorImpactSoundKind.Melee
-                    ? ArmorIntegrityDefOf.AI_ArmorMeleeBlocked
-                    : ArmorIntegrityDefOf.AI_ArmorRangedBlocked;
-                if (sound == null)
-                    return;
-
-                SoundInfo info = SoundInfo.InMap(new TargetInfo(frame.position, frame.map));
-                info.volumeFactor = frame.result.VolumeFactor;
-                sound.PlayOneShot(info);
-
-                ArmorIntegritySettings settings = ArmorIntegrityMod.Settings;
-                if (settings != null && settings.debugCombatLogging)
-                    Log.Message("[Armor Integrity] armor sound | " + frame.kind +
-                        " | blocked=" + frame.result.BlockFraction.ToString("P1") +
-                        " | volumeFactor=" + info.volumeFactor.ToString("0.###"));
-            }
-            catch (Exception ex)
-            {
-                // Optional audio must never break the combat event.
-                if (!playbackWarningLogged)
-                {
-                    playbackWarningLogged = true;
-                    Log.Warning("[Armor Integrity] Unable to play armor impact sound: " + ex);
-                }
-            }
+            bool played = play && ArmorSoundPlayback.TryPlay(frame.kind, frame.map, frame.position,
+                frame.result, frame.deferred != null ? frame.deferred.Count : 0);
+            if (!played)
+                ArmorSoundPlayback.Replay(frame.deferred);
+            else if (frame.deferred != null)
+                frame.deferred.Clear();
         }
     }
 
     // Observe normal damage events without reading or mutating the actual injury
-    // result. One frame and at most one custom clip per Thing.TakeDamage on a pawn.
+    // result. Aggregate into a known outer attack, or fall back to one clip per damage event.
     [HarmonyPatch(typeof(Thing), nameof(Thing.TakeDamage))]
     internal static class ArmorSoundDamagePatch
     {
