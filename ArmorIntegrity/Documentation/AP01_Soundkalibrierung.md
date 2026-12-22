@@ -23,7 +23,7 @@ Referenzen aus RimWorld 1.7 (bereitgestellte Dateien Core.zip und Assets.zip):
 RMS über die gesamte Clipdauer ist wegen unterschiedlicher Längen und Hüllkurven kein direktes Maß für die subjektive Lautheit. Die neuen Sounds sind bewusst nicht auf die höheren RMS-Werte der kurzen Vanilla-Sounds angehoben worden. So werden Transienten nicht übersteuert. Keine Limiter-Kompression wurde angewandt.
 
 ## Verbindlicher Plan für AP02 und AP03
-- Startwerte für SoundDefs: Nahkampf 25–26 (Referenz scharf: 25,8), Fernkampf 33–38 (Referenz Deflect_Metal).
+- Ursprünglich erwogene Startwerte: Nahkampf 25–26, Fernkampf 33–38. Nach Rücksprache in AP02 bewusst reduziert und verbindlich festgelegt: Nahkampf 20, Fernkampf 25.
 - Beide SoundDefs MapOnly, distRange 0~70 als Vanilla-Referenz, kleine natürliche Pitch-Variation; Werte im Spiel feinjustieren.
 - Ein Geräusch pro tatsächlichem Treffer, nicht pro Rüstungsschicht. Keine Sounds für Feuer oder Explosionen; vorhandene Waffengeräusche nicht global deaktivieren.
 - Dynamik in AP03: blocked = clamp01(1 − finalDamage / incomingDamage) nach allen verarbeiteten Rüstungsschichten; volumeFactor = clamp01(blocked / 0.8) × eigener Lautstärkeregler. 80–100% abgefangen = volle Grundlautstärke, 0% abgefangen = stumm.

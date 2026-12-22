@@ -1,4 +1,4 @@
-# Armor Integrity 1.5.1 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.6 AP02 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -222,3 +222,14 @@ Der alte Algorithmus bleibt im Mod erhalten:
 Unter Optionen → Mod-Einstellungen → Armor Integrity → Pawn-Rüstung kann „Alte Nahkampf-Restschadensdämpfung verwenden“ jederzeit aktiviert werden. Die Auswahl wird gespeichert, bisherige Installationen verwenden standardmäßig die neue Formel, und der Pawn-Einstellungsreset schaltet die alte Variante wieder aus. Getragene und intrinsische Rüstung verwenden dieselbe Auswahl; AP, Verschleißformel, Fernkampf, Explosionen und Gebäudeschutz bleiben unverändert. Der Verschleiß innerer Schichten kann durch höheren weitergeleiteten Schaden steigen.
 
 Regressionstest: 64.000 Nahkampfschaden mit 10% AP, drei anfangs intakte Schichten (100%, 80%, 260% Sharp-AR) und Standard-Verschleißfaktor. Alte Formel: ca. 13.500 / 1.005 / 0 Restschaden; dritte Schicht verliert ca. 0,97 Prozentpunkte Integrität. Neue Formel: ca. 47.672 / 32.494 / 0; dritte Schicht verliert ca. 84,48 Prozentpunkte. Ein One-Shot wird nicht garantiert.
+
+## 13. Version 1.6 AP02 – vorbereitete Rüstungsgeräusche
+
+Die zwei vom Nutzer gelieferten OGG-Sounds werden jetzt mit eigenen SoundDefs in beide Versionsordner paketiert. Die ausgewählten konservativen Grundlautstärken sind 20 (Nahkampf) und 25 (Fernkampf), statt der anfangs erwogenen höheren Referenzwerte. Die Lautstärkewerte entsprechen den SoundDef-Einheiten, nicht Prozentwerten eines Reglers. MapOnly, distRange 0–70, pitchRange 0,96–1,04, maxSimultaneous 2 je SoundDef.
+
+| SoundDef | Clip | volumeRange |
+| --- | --- | ---: |
+| AI_ArmorMeleeBlocked | ArmorIntegrity/Impact/MeleeBlocked | 20~20 |
+| AI_ArmorRangedBlocked | ArmorIntegrity/Impact/RangedBlocked | 25~25 |
+
+AP02 ist ein installierbarer Zwischenstand. Die neuen Sounds sind noch nicht an Treffer gekoppelt. In AP03 folgt der dynamische Abspielfaktor (voll ab 80% abgefangenem Schaden); deduplizierte Treffererkennung und die zwei Benutzerregler folgen in den nächsten Arbeitspaketen. Der bestehende Kampfcode ist bis auf die Versionsmeldung unverändert. Die Grundlautstärken werden später im Spiel abgeglichen. Die Messdaten zu den OGG-Dateien stehen in Documentation/AP01_Pegelmessung.json.

@@ -44,22 +44,32 @@ jobs:
           mkdir -p artifact/ArmorIntegrity/About
           mkdir -p artifact/ArmorIntegrity/1.6/Assemblies
           mkdir -p artifact/ArmorIntegrity/1.6/Defs/HediffDefs
+          mkdir -p artifact/ArmorIntegrity/1.6/Defs/SoundDefs
           mkdir -p artifact/ArmorIntegrity/1.6/Patches
           mkdir -p artifact/ArmorIntegrity/1.7/Assemblies
           mkdir -p artifact/ArmorIntegrity/1.7/Defs/HediffDefs
+          mkdir -p artifact/ArmorIntegrity/1.7/Defs/SoundDefs
           mkdir -p artifact/ArmorIntegrity/1.7/Patches
           cp ArmorIntegrity/About/About.xml artifact/ArmorIntegrity/About/About.xml
           cp ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll artifact/ArmorIntegrity/1.6/Assemblies/ArmorIntegrity.dll
           cp ArmorIntegrity/1.6/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml artifact/ArmorIntegrity/1.6/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml
+          cp ArmorIntegrity/1.6/Defs/SoundDefs/ArmorIntegrity_Sounds.xml artifact/ArmorIntegrity/1.6/Defs/SoundDefs/ArmorIntegrity_Sounds.xml
+          cp -R ArmorIntegrity/Sounds artifact/ArmorIntegrity/1.6/Sounds
           cp ArmorIntegrity/1.6/Patches/ArmorIntegrity_Stats.xml artifact/ArmorIntegrity/1.6/Patches/ArmorIntegrity_Stats.xml
           cp ArmorIntegrity/1.7/Assemblies/ArmorIntegrity.dll artifact/ArmorIntegrity/1.7/Assemblies/ArmorIntegrity.dll
           cp ArmorIntegrity/1.7/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml artifact/ArmorIntegrity/1.7/Defs/HediffDefs/ArmorIntegrity_Hediffs.xml
+          cp ArmorIntegrity/1.7/Defs/SoundDefs/ArmorIntegrity_Sounds.xml artifact/ArmorIntegrity/1.7/Defs/SoundDefs/ArmorIntegrity_Sounds.xml
+          cp -R ArmorIntegrity/Sounds artifact/ArmorIntegrity/1.7/Sounds
           cp ArmorIntegrity/1.7/Patches/ArmorIntegrity_Stats.xml artifact/ArmorIntegrity/1.7/Patches/ArmorIntegrity_Stats.xml
           cp ArmorIntegrity/README_DE.md artifact/ArmorIntegrity/README_DE.md
+          cp -R ArmorIntegrity/Documentation artifact/ArmorIntegrity/Documentation
+
+      - name: Verify packaged sound definitions and assets
+        run: python3 ArmorIntegrity/Tests/verify_sound_assets.py artifact/ArmorIntegrity
 
       - name: Upload ready-to-install mod
         uses: actions/upload-artifact@v4
         with:
-          name: ArmorIntegrity_RimWorld_1.6_1.7_v1.5.1_TEST
+          name: ArmorIntegrity_RimWorld_1.6_1.7_v1.6_AP02_TEST
           path: artifact
           if-no-files-found: error
