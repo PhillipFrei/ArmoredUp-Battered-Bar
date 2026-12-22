@@ -1,4 +1,4 @@
-# Armor Integrity 1.6 AP04 – RimWorld 1.6 / 1.7
+# Armor Integrity 1.6 AP05-06 – RimWorld 1.6 / 1.7
 
 Armor Integrity ist ein schlankes Rüstungssystem mit Armored-Up-/Vanilla-Layerreihenfolge, eigener Verschleißformel, Restschaden durch mehrere Schichten und genau einem kontextbezogenen Rüstungsbalken.
 
@@ -253,3 +253,34 @@ AP04 erweitert den AP03-Schadenskontext um einen Angriffskontext für `Verb_Mele
 Die lokal geprüfte RimWorld-1.7-DLL ruft Abprall-Effektierer in `DamageWorker_AddInjury.ApplyToPawn` auf, `SubEffecter_SoundTriggered.SubTrigger` spielt ihren Ton ab, und der Nahkampf-Hit-Ton folgt nach `ApplyMeleeDamageToTarget`. AP04 puffert deshalb gezielt die Vanilla-Sounds Deflect_Metal, Deflect_General, MeleeHit_Metal_Sharp, MeleeHit_Metal_Blunt und BulletImpact_Metal nur im passenden, geschützten Pawn-Trefferkontext mit übereinstimmender Karte und Trefferposition. Sie entfallen nur, wenn der eigene Ton erfolgreich angefordert wurde. Bei fehlendem Clip, Abbruch oder Ausnahme wird der Originalton wiedergegeben. Der von SoundHitPawn ausgewählte Nahkampf-Hit-Ton wird bei vollständiger Blockade ebenfalls ersetzt; bei einem teilweise durchdrungenen Treffer bleibt er erhalten. Funken, Trefferanimationen, andere Waffen-, Schuss-, Wund- und Schildsounds bleiben grundsätzlich unverändert. Kein globaler Mute und keine globalen Def-Änderungen. In den Debug-Zeilen steht zusätzlich replacedVanilla.
 
 Die drei Angriffspatches sind optional und werden bei fehlender passender Spielmethode nicht installiert; modded Angriffe außerhalb der Standard-Methoden verwenden weiterhin den DamageInfo-Fallback. Genaue Laufzeit-/Hörtests und Abgleich mit Sonderangriffen anderer Mods stehen aus. Das bestehende Rüstungssystem und die Grundlautstärken 20/25 bleiben unverändert. Individuelle Lautstärkeregler folgen in AP05.
+
+
+## 16. Version 1.6 AP05-06 – Lautstärkeregler und Testbuild
+
+Unter Optionen → Mod-Einstellungen → Armor Integrity → Pawn-Rüstung → Rüstungsgeräusche stehen zwei unabhängige Regler von 0 bis 100% in 1%-Schritten. Der Standardwert ist jeweils 100%. Die Einstellung wird sofort in der Audiowiedergabe berücksichtigt, in der normalen RimWorld-Modkonfiguration gespeichert und durch den Pawn-Rüstungsreset wieder auf 100% gesetzt. Alte Konfigurationen ohne die neuen Felder verhalten sich wie AP04.
+
+`Endlautstärke = Grundlautstärke × min(1, Blocked / 0.8) × Benutzerregler`
+
+Die SoundDef-Grundwerte 20 (Nahkampf) und 25 (Fernkampf) bleiben bestehen. Die Tabelle zeigt den Abspielfaktor relativ zum jeweiligen Grundwert, vor Distanz-, Spiel- und Systemlautstärke.
+
+| Abgefangener Schaden | Regler 100% | Regler 50% |
+|---:|---:|---:|
+| 0% | 0% | 0% |
+| 20% | 25% | 12,5% |
+| 40% | 50% | 25% |
+| 60% | 75% | 37,5% |
+| 80–100% | 100% | 50% |
+
+Bei 0% wird der jeweilige eigene Sound nicht abgespielt; der AP04-Ersatz von Originalgeräuschen ist für diese Angriffsart deaktiviert. Wenn beim gepufferten Treffer keine eigene Wiedergabe erfolgt, werden die Originalgeräusche wieder freigegeben. Keine Änderung der Schadensrechnung, Rüstungshaltbarkeit, Gebäudeschutzregler oder Battered-Anzeige durch die Audioeinstellungen. Das Debug-Kampflog zeigt `blocked`, `autoVolume`, `volumeFactor` (endgültiger Abspielfaktor) und `replacedVanilla`.
+
+### AP06: Praktischer Test in RimWorld 1.7 und 1.6
+
+Der CI-Build prüft beide DLLs, die Rechenregeln und die paketierten Sounddateien. Ein erfolgreicher automatischer Build ersetzt keinen Spiel-/Hörtest. Nach dem Neustart auf die Meldung Loaded Armor Integrity 1.6 AP05-06 achten. Für den Hörtest eine konstante Spiel-/Systemlautstärke und Kameradistanz wählen, Debug-Kampflogging einschalten.
+
+- Je einen normalen Nahkampf- und Schusstreffer gegen ungerüstete sowie stark und schwach gerüstete Pawns testen. Bei 0% Block kein eigener Ton; ab 80% voller Abspielfaktor, darunter proportional leiser.
+- Nahkampfregler 0%, Fernkampf 100% und anschließend umgekehrt: jeweiliger eigener Clip aus, Originalton erhalten, andere Trefferart unverändert. Beide bei 50% testen.
+- Menü schließen, Spiel neu starten, gespeicherte Werte prüfen. Pawn-Rüstungsreset testen (setzt auch andere Pawn-Regler zurück).
+- Getragene und intrinsische Rüstung, mehrere Schichten und zerstörte Rüstung testen; zusätzliche Projektilschäden eines Angriffs sollen nicht mehrere eigene Clips auslösen. Tödliche Treffer ebenfalls testen.
+- Feuer, Explosionen, Wand-/Felstreffer, Treffer ohne Block sowie fehlgeschlagene Angriffe: keine neu eingeführten Rüstungstöne. Normale Schuss-, Wund- und Schildgeräusche sowie Treffereffekte bleiben erhalten.
+- Auf doppelte metallische Geräusche, fehlende Clips, unpassende Lautstärken und Harmony-/Sound-Fehler im Player.log achten. Sonderangriffe anderer Mods separat prüfen.
+

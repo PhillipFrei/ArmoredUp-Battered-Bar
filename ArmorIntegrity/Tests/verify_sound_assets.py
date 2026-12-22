@@ -9,9 +9,23 @@ expected = {
     "AI_ArmorMeleeBlocked": ("ArmorIntegrity/Impact/MeleeBlocked", "20~20"),
     "AI_ArmorRangedBlocked": ("ArmorIntegrity/Impact/RangedBlocked", "25~25"),
 }
+# Verify the installed identity and complete version-specific structure too.
+about = ET.parse(root / "About/About.xml").getroot()
+assert about.findtext("packageId") == "phillipfrei.armorintegrity"
+assert [li.text for li in about.findall("supportedVersions/li")] == ["1.6", "1.7"]
+assert root.name == "ArmorIntegrity"
+assert (root / "README_DE.md").is_file()
 version_hashes = []
+dll_hashes = []
 for ver in ("1.6", "1.7"):
     folder = root / ver
+    dll = (folder / "Assemblies/ArmorIntegrity.dll").read_bytes()
+    assert dll[:2] == b"MZ" and len(dll) > 1024
+    for symbol in (b"meleeArmorSoundVolume", b"rangedArmorSoundVolume", b"FinalVolume"):
+        assert symbol in dll, (ver, symbol)
+    dll_hashes.append(hashlib.sha256(dll).hexdigest())
+    ET.parse(folder / "Defs/HediffDefs/ArmorIntegrity_Hediffs.xml")
+    ET.parse(folder / "Patches/ArmorIntegrity_Stats.xml")
     defs = ET.parse(folder / "Defs/SoundDefs/ArmorIntegrity_Sounds.xml").getroot()
     assert defs.tag == "Defs" and len(defs) == len(expected)
     seen = set()
@@ -38,4 +52,6 @@ for ver in ("1.6", "1.7"):
     assert seen == set(expected)
     version_hashes.append(hashes)
 assert version_hashes[0] == version_hashes[1]
+assert dll_hashes[0] != dll_hashes[1], "Different RimWorld versions require separate builds"
+print("Mod identity, independent DLLs, settings symbols, HediffDefs and patches verified.")
 print("Both RimWorld versions: sound XML, base volumes, clip paths and OGG files verified.")

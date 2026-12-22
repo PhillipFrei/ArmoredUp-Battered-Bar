@@ -12,6 +12,8 @@ namespace ArmorIntegrity
         public bool useLegacyMeleeDamping = false;
         public float fireWearMultiplier = DamageTuningMath.DefaultFireWear;
         public float explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
+        public float meleeArmorSoundVolume = 1f;
+        public float rangedArmorSoundVolume = 1f;
         public bool showBatteredBar = true;
         public bool debugCombatLogging = false;
 
@@ -26,6 +28,10 @@ namespace ArmorIntegrity
             Scribe_Values.Look(ref explosionApMultiplier, "explosionApMultiplier", DamageTuningMath.DefaultExplosionAp);
             fireWearMultiplier = DamageTuningMath.NormalizeFireWear(fireWearMultiplier);
             explosionApMultiplier = DamageTuningMath.NormalizeExplosionAp(explosionApMultiplier);
+            Scribe_Values.Look(ref meleeArmorSoundVolume, "meleeArmorSoundVolume", 1f);
+            Scribe_Values.Look(ref rangedArmorSoundVolume, "rangedArmorSoundVolume", 1f);
+            meleeArmorSoundVolume = ArmorSoundMath.NormalizeUserVolume(meleeArmorSoundVolume);
+            rangedArmorSoundVolume = ArmorSoundMath.NormalizeUserVolume(rangedArmorSoundVolume);
             Scribe_Values.Look(ref showBatteredBar, "showBatteredBar", true);
             Scribe_Values.Look(ref debugCombatLogging, "debugCombatLogging", false);
             ExposeBuildingProtection();
@@ -41,6 +47,8 @@ namespace ArmorIntegrity
             useLegacyMeleeDamping = false;
             fireWearMultiplier = DamageTuningMath.DefaultFireWear;
             explosionApMultiplier = DamageTuningMath.DefaultExplosionAp;
+            meleeArmorSoundVolume = 1f;
+            rangedArmorSoundVolume = 1f;
             showBatteredBar = true;
             debugCombatLogging = false;
         }
@@ -135,6 +143,13 @@ namespace ArmorIntegrity
             listing.Label("Regeneration intrinsischer Rüstung aus Genen, Implantaten und natürlicher Rüstung. Standard: 50% pro Tag.");
             listing.Gap();
 
+            listing.GapLine();
+            listing.Label("Rüstungsgeräusche");
+            DrawSoundVolume(listing, "Nahkampf", ref Settings.meleeArmorSoundVolume);
+            DrawSoundVolume(listing, "Fernkampf", ref Settings.rangedArmorSoundVolume);
+            listing.Label("100% = normale Grundlautstärke ab 80% abgefangenem Schaden. 0% = eigener Ton aus, Originalgeräusche bleiben erhalten.");
+            listing.GapLine();
+
             listing.CheckboxLabeled("Battered-Balken über Pawns anzeigen", ref Settings.showBatteredBar);
             listing.CheckboxLabeled(
                 "Debug-Kampflogging",
@@ -145,6 +160,13 @@ namespace ArmorIntegrity
             if (listing.ButtonText("Auf Standardwerte zurücksetzen"))
                 Settings.ResetToDefaults();
 
+        }
+
+        private static void DrawSoundVolume(Listing_Standard listing, string label, ref float value)
+        {
+            value = ArmorSoundMath.NormalizeUserVolume(value);
+            listing.Label(label + ": " + (value * 100f).ToString("0") + "%");
+            value = Mathf.Round(listing.Slider(value, 0f, 1f) * 100f) / 100f;
         }
 
         private static void DrawBuildingSettings(Listing_Standard listing)

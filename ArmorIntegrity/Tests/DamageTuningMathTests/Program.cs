@@ -188,6 +188,34 @@ internal static class Program
         if (ArmorSoundMath.ShouldReplaceVanilla("Deflect_Metal", false, float.NaN))
             throw new Exception("invalid block must not suppress original audio");
         checks++;
+        // AP05: independently scale each calibrated sound, never combat damage.
+        Near(ArmorSoundMath.NormalizeUserVolume(-0.2f), 0f, "user min");
+        Near(ArmorSoundMath.NormalizeUserVolume(1.5f), 1f, "user max");
+        Near(ArmorSoundMath.NormalizeUserVolume(float.NaN), 1f, "user invalid default");
+        Near(ArmorSoundMath.NormalizeUserVolume(float.PositiveInfinity), 1f, "user infinity default");
+        Near(ArmorSoundMath.NormalizeUserVolume(float.NegativeInfinity), 1f, "user negative infinity default");
+        foreach (float volume in new[] { 0f, 0.01f, 0.25f, 0.5f, 1f })
+        {
+            for (int i = 0; i < blocked.Length; i++)
+            {
+                float automatic = ArmorSoundMath.VolumeFactor(100, 100 - blocked[i]);
+                Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, automatic, volume, 0.73f),
+                    soundVolumes[i] * volume, "melee volume " + volume + " " + blocked[i]);
+                Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, automatic, 0.27f, volume),
+                    soundVolumes[i] * volume, "ranged volume " + volume + " " + blocked[i]);
+            }
+        }
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, 1f, 0f, 1f), 0f, "muted melee allows native sound");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, 1f, 0f, 1f), 1f, "ranged still audible");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, 1f, 1f, 0f), 1f, "melee still audible");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, 1f, 1f, 0f), 0f, "muted ranged allows native sound");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.None, 1f, 1f, 1f), 0f, "ineligible attack silent");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, float.NaN, 1f, 1f), 0f, "invalid auto silent");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, float.PositiveInfinity, 1f, 1f), 0f, "infinite auto silent");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, -0.5f, 1f, 1f), 0f, "negative auto silent");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, 1.5f, 1f, 0.5f), 0.5f, "auto max");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Melee, 0.5f, float.NaN, 0f), 0.5f, "corrupt melee defaults");
+        Near(ArmorSoundMath.FinalVolume(ArmorImpactSoundKind.Ranged, 0.5f, 0f, float.NaN), 0.5f, "corrupt ranged defaults");
         Console.WriteLine("Passed " + checks + " damage-tuning regression checks.");
     }
 }

@@ -50,6 +50,27 @@ namespace ArmorIntegrity
             return selectedMeleeHit && blocked >= 1f - 0.0001f;
         }
 
+        // Invalid persisted settings revert to the calibrated default.
+        internal static float NormalizeUserVolume(float value)
+        {
+            return IsFinite(value) ? Math.Max(0f, Math.Min(1f, value)) : 1f;
+        }
+
+        internal static float FinalVolume(ArmorImpactSoundKind kind, float automatic,
+            float melee, float ranged)
+        {
+            if (!IsFinite(automatic) || automatic <= 0f)
+                return 0f;
+            float user;
+            if (kind == ArmorImpactSoundKind.Melee)
+                user = NormalizeUserVolume(melee);
+            else if (kind == ArmorImpactSoundKind.Ranged)
+                user = NormalizeUserVolume(ranged);
+            else
+                return 0f;
+            return Math.Min(1f, automatic) * user;
+        }
+
         internal static float VolumeFactor(double incoming, double outgoing)
         {
             // At 80% absorption the clip is played at its calibrated base volume.
